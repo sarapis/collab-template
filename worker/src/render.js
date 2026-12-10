@@ -214,7 +214,7 @@ export function layout(ctx, page) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(page.title)} · ${esc(project.name)}</title>
+<title>${page.title === project.name ? esc(project.name) : `${esc(page.title)} · ${esc(project.name)}`}</title>
 <meta name="collab-doc" content="${esc(page.doc || '')}">
 ${page.noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/site.css">

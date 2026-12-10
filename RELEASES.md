@@ -3,6 +3,17 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.16.1 — The Home tab names the project once
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/render.js` (one line),
+plus a test. The compiler and `conformance/` are unchanged.
+
+Home's title is the project's name, and the layout appended the name to every
+title, so the Home tab read "Name · Name". It now reads "Name"; every other page
+keeps "Title · Name".
+
+Tests: 522 → 523 (`worker/test/band.test.js`, proven red against v1.16.0).
+
 ## v1.16.0 — An answer can ask a question back
 
 **`worker/schema.sql` changes: one new table, `answer_asks_back`.** Since v1.13.2
