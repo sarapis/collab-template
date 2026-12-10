@@ -502,3 +502,41 @@ test('the Home tab names the project once; other pages add it after their own ti
   const plan = (await html(env, '/plan/', ADMIN)).body.match(/<title>([^<]*)<\/title>/)[1];
   assert.match(plan, / · /, 'a document keeps "title · project"');
 });
+
+test('project.header_nav replaces the header pills with the links it lists', async () => {
+  const v = sampleVersion();
+  v.manifest.project.header_nav = [
+    { label: 'Home', href: '/' },
+    { label: 'Guides', items: [
+      { label: 'The plan', href: '/plan/', note: 'What we will build' },
+      { label: 'Design', href: '/plan/#design' },
+      { label: 'Live site', href: 'https://example.org/', external: true },
+    ] },
+    { label: 'Elsewhere', href: 'https://example.com/', external: true },
+  ];
+  const env = await bandEnv({ version: v });
+  const nav = (p) => html(env, p, ADMIN).then(({ body }) => body.match(/<nav class="pills"[\s\S]*?<\/nav>/)[0]);
+  const plan = await nav('/plan/');
+  assert.deepEqual([...plan.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
+    ['/', '/plan/', '/plan/#design', 'https://example.org/', 'https://example.com/'], 'exactly the listed links, in order');
+  assert.match(plan, /<summary class="pill is-current">Guides<\/summary>/, 'a dropdown holding the current page is marked');
+  assert.match(plan, /<a class="nav-item" href="\/plan\/" aria-current="page">/, 'the exact address is current');
+  assert.doesNotMatch(plan, /href="\/plan\/#design"[^>]*aria-current/, 'a #fragment link is never marked by the server');
+  assert.match(plan, /<span class="nav-note">What we will build<\/span>/);
+  assert.match(plan, /href="https:\/\/example\.org\/" target="_blank" rel="noopener">.*opens in a new tab/, 'external links open in a new tab and say so');
+  const home = await nav('/');
+  assert.match(home, /<a class="pill" href="\/" aria-current="page">Home<\/a>/);
+  assert.match(home, /<summary class="pill">Guides<\/summary>/, 'not marked when none of its links is current');
+});
+
+test('project.header_nav is checked: labels, hrefs, and https only when external', async () => {
+  const { settingsProblems } = await import('../src/settings.js');
+  const ok = { site: { layout: 'band' }, project: { header_nav: [{ label: 'Home', href: '/' }, { label: 'M', items: [{ label: 'X', href: 'https://x.org', external: true }] }] } };
+  assert.deepEqual(settingsProblems(ok), []);
+  const probs = (nav) => settingsProblems({ site: { layout: 'band' }, project: { header_nav: nav } }).join(' | ');
+  assert.match(probs([]), /header_nav is a list/);
+  assert.match(probs([{ label: 'A' }]), /no label or href/);
+  assert.match(probs([{ label: 'A', href: 'https://x.org' }]), /needs external: true/);
+  assert.match(probs([{ label: 'A', href: 'http://x.org', external: true }]), /needs external: true|starts with/);
+  assert.match(probs([{ label: 'M', items: [] }]), /dropdown with no label or no items/);
+});

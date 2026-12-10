@@ -80,6 +80,31 @@ export function headerMenus(version, docs, path) {
   ].join('');
 }
 
+// `project.header_nav` (v1.17.0): the header's links, written out in full, in
+// place of Home + documents + `site.nav.artifacts`. Each entry is a link
+// `{label, href, external?}` or a dropdown `{label, items: [{label, href, note?,
+// external?}]}`. A link is current when the address is its href exactly; an href
+// with a #fragment is never marked by the server (it cannot see the fragment), so
+// a page that switches views on the fragment marks it itself. A dropdown is
+// current when one of its links is. External links open in a new tab.
+export function headerNav(nav, path) {
+  const isCur = (it) => !it.external && !String(it.href).includes('#') && path === it.href;
+  const ext = (it) => (it.external
+    ? ' target="_blank" rel="noopener"'
+    : '');
+  const mark = (it) => (it.external ? '<span aria-hidden="true"> \u2197</span><span class="sr-only"> (opens in a new tab)</span>' : '');
+  return nav.map((e) => {
+    if (!Array.isArray(e.items)) {
+      return `<a class="pill" href="${esc(e.href)}"${ext(e)}${cur(isCur(e))}>${esc(e.label)}${mark(e)}</a>`;
+    }
+    const here = e.items.some(isCur);
+    const items = e.items.map((it) => `<a class="nav-item" href="${esc(it.href)}"${ext(it)}${cur(isCur(it))}>`
+      + `<span class="nav-label">${esc(it.label)}${mark(it)}</span>`
+      + `${it.note ? `<span class="nav-note">${esc(it.note)}</span>` : ''}</a>`).join('');
+    return `<details class="nav-group"><summary class="pill${here ? ' is-current' : ''}">${esc(e.label)}</summary><div class="nav-menu">${items}</div></details>`;
+  }).join('');
+}
+
 // The documents the header shows as pills: `project.pills` (slugs, in order)
 // when set, else every listed document, as before. ⚠️ Drawn from the VIEWER's
 // listed documents, so a pill naming one this viewer may not see is simply
@@ -169,7 +194,7 @@ export function layout(ctx, page) {
   const artifacts = ctx.navArtifacts || [];
 
   const menus = project.header_menus === true;
-  const pills = [
+  const pills = Array.isArray(project.header_nav) ? headerNav(project.header_nav, path) : [
     `<a class="pill" href="/"${cur(path === '/')}>Home</a>`,
     menus ? headerMenus(version, [...docs, ...data], path)
       : pillDocs(version, docs).map((d) => `<a class="pill" href="/${esc(d.slug)}/"${cur(path === `/${d.slug}/`)}>${esc(d.title)}</a>`).join(''),

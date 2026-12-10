@@ -63,9 +63,31 @@ export function settingsProblems(config = {}) {
   if (dg != null && (!Array.isArray(dg) || dg.some((g) => !(g?.prefix || (Array.isArray(g?.docs) && g.docs.length))))) out.push('project.doc_groups is a list of {label, docs: [slugs]} or {label, prefix}, in order');
   const hm = config.project?.header_menus;
   if (hm != null && typeof hm !== 'boolean') out.push('project.header_menus is true or false');
+  out.push(...headerNavProblems(config.project?.header_nav));
   const groups = config.project?.groups;
   if (groups != null && (!Array.isArray(groups) || groups.some((g) => !g?.key))) out.push('project.groups is a list of {key, label}, in order (a map would lose its order)');
   out.push(...tasksProblems(config, s));
+  return out;
+}
+
+// `project.header_nav` (v1.17.0; render.js headerNav): links are {label, href,
+// external?}, a dropdown is {label, items: [links, each may carry a note]}. An
+// href is a site path (/...) or, with external: true, an https:// address.
+export function headerNavProblems(nav) {
+  if (nav == null) return [];
+  const bad = 'project.header_nav is a list of {label, href} links and {label, items: [{label, href, note?}]} dropdowns';
+  if (!Array.isArray(nav) || !nav.length) return [bad];
+  const out = [];
+  const link = (it, where) => {
+    if (!it || typeof it.label !== 'string' || !it.label || typeof it.href !== 'string') { out.push(`${bad} (${where} has no label or href)`); return; }
+    if (it.external ? !/^https:\/\//.test(it.href) : !it.href.startsWith('/')) out.push(`project.header_nav: ${where} "${it.label}" links to "${it.href}"; a site path starts with /, and an https:// address needs external: true`);
+  };
+  nav.forEach((e, i) => {
+    if (Array.isArray(e?.items)) {
+      if (!e.label || !e.items.length) out.push(`${bad} (entry ${i + 1} is a dropdown with no label or no items)`);
+      e.items.forEach((it, j) => link(it, `entry ${i + 1}, item ${j + 1}`));
+    } else link(e, `entry ${i + 1}`);
+  });
   return out;
 }
 

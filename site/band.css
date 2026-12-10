@@ -147,6 +147,10 @@ main blockquote > :last-child { margin-bottom: 0; }
   color: var(--foreground); font-size: .88rem; line-height: 1.35; }
 .nav-item:hover { background: var(--accent); color: var(--accent-foreground); }
 .nav-item[aria-current="page"] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
+/* project.header_nav (v1.17.0): a menu link may carry a one-line note under its label. */
+.nav-label { display: block; }
+.nav-note { display: block; margin-top: .1rem; font-size: .78rem; font-weight: 400; color: var(--muted-foreground); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 47.99rem) {
   .nav-group[open] { flex-basis: 100%; }
   .nav-menu { position: static; margin-top: .35rem; box-shadow: none; max-width: none; }

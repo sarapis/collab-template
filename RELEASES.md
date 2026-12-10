@@ -3,6 +3,38 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.17.0 — Header menus that hold any link
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/render.js`,
+`worker/src/settings.js`, `site/band.css`, `TEMPLATE.md`, plus tests. The
+compiler and `conformance/` are unchanged. Nothing changes unless a site sets
+the new key.
+
+The header could only list documents in its dropdowns, and other pages only as
+flat pills. **`project.header_nav`** writes the header out in full instead:
+
+```yaml
+project:
+  header_nav:
+    - { label: Home, href: / }
+    - label: Guides
+      items:
+        - { label: The plan, href: /plan/, note: What we will build }
+        - { label: Live site, href: https://example.org, external: true }
+    - { label: Report, href: /report/ }
+```
+
+- A dropdown's links may carry a one-line **note** under the label.
+- **External** links open in a new tab, with a ↗ and "(opens in a new tab)" for
+  screen readers.
+- **Current page:** a link is marked on its exact address and a dropdown when one
+  of its links is. An href with a `#fragment` is never marked by the server.
+- The gate checks it: every entry needs a label and an href (a site path, or
+  `https://` with `external: true`), and a dropdown needs items.
+
+Tests: 523 → 525 (`worker/test/band.test.js`; the rendering test proven red
+without the feature).
+
 ## v1.16.1 — The Home tab names the project once
 
 **`worker/schema.sql` unchanged.** Changed: `worker/src/render.js` (one line),
