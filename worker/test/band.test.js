@@ -492,3 +492,13 @@ test('MCP: an answer posted as asking back is stored and reported as such', asyn
   assert.match(read, /Which team do you mean\?/);
   assert.match(read, /asks_back[\\":\s]+true/);
 });
+
+test('the Home tab names the project once; other pages add it after their own title', async () => {
+  const v = sampleVersion();
+  const env = await bandEnv({ version: v });
+  const name = v.manifest.project.name;
+  const home = (await html(env, '/', ADMIN)).body.match(/<title>([^<]*)<\/title>/)[1];
+  assert.equal(home, name.replace(/&/g, '&amp;'), 'Home is the project name alone, not "name · name"');
+  const plan = (await html(env, '/plan/', ADMIN)).body.match(/<title>([^<]*)<\/title>/)[1];
+  assert.match(plan, / · /, 'a document keeps "title · project"');
+});
