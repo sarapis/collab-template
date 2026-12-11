@@ -454,3 +454,12 @@ test('auth.join refuses admin, a non-domain and an unknown group', () => {
   assert.ok(p.some((x) => /audience "nope"/.test(x)));
   assert.deepEqual(settingsProblems({ audiences: { staff: {} }, auth: { join: [{ domain: 'example.net', role: 'user', audiences: ['staff'] }] } }), []);
 });
+
+test('the sign-in page says which domains can join, and only when one can', async () => {
+  const { env } = joinEnv();
+  const page = await (await worker.fetch(get('/auth/login'), env)).text();
+  assert.match(page, /Anyone with an <strong>@example\.net<\/strong> address can sign in/);
+  const plain = await (await worker.fetch(get('/auth/login'), base())).text();
+  assert.doesNotMatch(plain, /Anyone with an/);
+  assert.match(plain, /Access is by invitation/);
+});

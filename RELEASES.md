@@ -3,6 +3,18 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.18.1 — The sign-in page says who can join
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/auth.js`, plus a test.
+
+With `auth.join` set, the sign-in page now says "Anyone with an @example.org
+address can sign in: you are added the first time you do." above the usual
+invitation line, which starts "Otherwise". Shown only when a sign-in link or
+Google is on, since those are the only ways to join. Without `auth.join` the
+page is unchanged.
+
+Tests: 530 → 531.
+
 ## v1.18.0 — Sign-up by email domain
 
 **`worker/schema.sql` unchanged.** Changed: `worker/src/auth.js`,
