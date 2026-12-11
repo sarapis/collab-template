@@ -3,6 +3,39 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.18.0 — Sign-up by email domain
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/auth.js`,
+`worker/src/people.js`, `worker/src/settings.js`,
+`scripts/build-worker-data.mjs`, `TEMPLATE.md`, plus tests. The compiler and
+`conformance/` are unchanged. Nothing changes unless a site sets the new key.
+
+Adding a whole organisation one address at a time does not scale. **`auth.join`**
+lets everyone at a domain in:
+
+```yaml
+auth:
+  read: private
+  join:
+    - { domain: example.org, role: user, audiences: [staff] }
+```
+
+- **When:** the first time such a person signs in. A sign-in link is sent to
+  any address at the domain; the roster row is made only when the link comes
+  back, so the inbox is proven first. Google counts only with
+  `email_verified`. GitHub never joins anybody.
+- **What they get:** the rule's `role` (`user` or `contributor`; `admin` fails
+  the build) and `audiences` (each must be one of `audiences`). An admin can
+  change either afterwards on `/admin/people/`.
+- **Exact domain only:** `example.org` does not admit `x.example.org`.
+- **Recorded:** each join is a `joined` line in the membership log.
+- **Removing someone:** disable them. A disabled row is never touched by a
+  join; a deleted one can be re-created by signing in again.
+- The sign-in form still answers the same way for everyone.
+
+Tests: 525 → 530 (`worker/test/auth.test.js`; the join test proven red without
+the feature).
+
 ## v1.17.0 — Header menus that hold any link
 
 **`worker/schema.sql` unchanged.** Changed: `worker/src/render.js`,

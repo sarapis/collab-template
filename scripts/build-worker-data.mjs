@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
-import { settingsFrom, settingsProblems, tasksFrom } from '../worker/src/settings.js';
+import { settingsFrom, settingsProblems, tasksFrom, joinFrom } from '../worker/src/settings.js';
 import { digest, sourcesOf } from '../conformance/digest.mjs';
 
 const configText = fs.readFileSync('site.config.yml', 'utf8');
@@ -156,6 +156,8 @@ const host = {
   // Only when configured, so a site that never mentions tasks generates
   // exactly the file it did before v1.13.0.
   ...(config.tasks != null ? { tasks: tasksFrom(config) } : {}),
+  // Likewise only when set (v1.18.0), so other sites' generated file is unchanged.
+  ...(config.auth?.join != null ? { join: joinFrom(config) } : {}),
 };
 
 const out = `// GENERATED from site.config.yml by scripts/build-worker-data.mjs. Do not edit.

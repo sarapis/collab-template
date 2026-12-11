@@ -43,6 +43,34 @@ export function settingsFrom(config = {}) {
   };
 }
 
+// `auth.join` (v1.18.0): addresses at a listed domain may sign up by signing in.
+// Each rule is {domain, role, audiences}. ⚠️ Never `admin`: a domain is a claim
+// about who employs somebody, not a decision to hand them the site. The match is
+// the exact domain after the @, so `fcny.org` does not admit `x.fcny.org`.
+const JOIN_ROLES = ['contributor', 'user'];
+export function joinFrom(config = {}) {
+  const list = config.auth?.join;
+  if (!Array.isArray(list)) return [];
+  return list.map((r) => ({
+    domain: String(r?.domain || '').trim().toLowerCase(),
+    role: r?.role || 'user',
+    audiences: Array.isArray(r?.audiences) ? r.audiences.map(String) : [],
+  }));
+}
+export function joinProblems(config = {}) {
+  const raw = config.auth?.join;
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) return ['auth.join is a list of {domain, role, audiences}'];
+  const out = [];
+  const known = Object.keys(config.audiences || {});
+  for (const r of joinFrom(config)) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r.domain)) out.push(`auth.join domain "${r.domain}" is not a domain (write fcny.org, not an address or a pattern)`);
+    if (!JOIN_ROLES.includes(r.role)) out.push(`auth.join role for ${r.domain} is "${r.role}"; it is contributor or user (never admin)`);
+    for (const a of r.audiences) if (!known.includes(a)) out.push(`auth.join audience "${a}" for ${r.domain} is not one of audiences: ${known.join(', ') || '(none)'}`);
+  }
+  return out;
+}
+
 // What is wrong with a combination of settings, as sentences. The gate fails on
 // any, and build-worker-data refuses to generate.
 export function settingsProblems(config = {}) {
@@ -67,6 +95,7 @@ export function settingsProblems(config = {}) {
   const groups = config.project?.groups;
   if (groups != null && (!Array.isArray(groups) || groups.some((g) => !g?.key))) out.push('project.groups is a list of {key, label}, in order (a map would lose its order)');
   out.push(...tasksProblems(config, s));
+  out.push(...joinProblems(config));
   return out;
 }
 

@@ -8,6 +8,7 @@
 
 import { issue, cookie, readCookie, sign, verify, inspect } from './session.js';
 import { findByEmail } from './identity.js';
+import { joinRule, joinByDomain } from './people.js';
 import { flag } from './flag.js';
 import { PROJECT } from './site.generated.js';
 import { secretValue } from './secrets.js';
@@ -231,7 +232,9 @@ async function googleCallback(request, env, url) {
   // signature adds nothing here. ⚠️ That stops being true the moment one is
   // accepted from anywhere else.
   const claims = JSON.parse(atob(String(id_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-  const person = await findByEmail(env, claims.email);
+  // ⚠️ Joining by domain needs Google's own word that the address is verified.
+  const person = (await findByEmail(env, claims.email))
+    || (claims.email_verified === true ? await joinByDomain(env, claims.email) : null);
   if (!person) return refused();
   return land(env, person, state.split('|').slice(1).join('|'));
 }
@@ -320,7 +323,9 @@ async function emailStart(request, env, url) {
   // else turns the sign-in form into a way to ask who has access.
   const same = html('<h1 style="margin-top:0">Check your email</h1><p>If that address is on this project, a sign-in link is on its way. It lasts fifteen minutes.</p>');
 
-  const person = await findByEmail(env, email);
+  // A stranger at a domain in `auth.join` gets a link too; the row is made only
+  // when the link comes back, i.e. once the inbox is proven (emailVerify).
+  const person = (await findByEmail(env, email)) || (joinRule(env, email) ? { sub: email } : null);
   if (!person) return same;
 
   // Thirty minutes, not fifteen: mail is sometimes slow, and a link that dies
@@ -405,7 +410,7 @@ async function emailVerify(env, url) {
   const payload = r.payload;
   // The token names a roster key. Re-read the roster rather than trusting the
   // token's own word, so somebody removed after the link was sent cannot use it.
-  const who = await findByEmail(env, payload.sub);
+  const who = (await findByEmail(env, payload.sub)) || (await joinByDomain(env, payload.sub));
   if (!who) return refused();
   return land(env, who, payload.next);
 }
