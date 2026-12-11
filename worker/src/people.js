@@ -9,6 +9,8 @@
 // on the admin page. A record after the fact rather than review before it, which
 // is the honest trade.
 
+import { HOST } from './site.generated.js';
+
 const ROLES = ['admin', 'contributor', 'user'];
 
 const shape = (row) => ({
@@ -55,6 +57,32 @@ export async function findByEmail(env, email) {
     };
   }
   return null;
+}
+
+// Sign-up by domain (v1.18.0, `auth.join`). ⚠️ Call joinRule only with an
+// address a provider has PROVEN -- a sign-in link that reached its inbox, or
+// Google with email_verified. It is the project's decision (site.config.yml, in
+// a diff), applied to a proven fact; the provider still decides nothing.
+export function joinRule(env, email) {
+  const at = String(email || '').trim().toLowerCase().split('@');
+  if (at.length !== 2 || !at[0] || !at[1]) return null;
+  const rules = (env.COLLAB_HOST || HOST).join || [];
+  return rules.find((r) => r.domain === at[1]) || null;
+}
+
+// Gives a proven address its row, once. A person who already has a row --
+// disabled included -- is never touched: disabling somebody must not be undone
+// by their signing in again. (Deleting the row would let them rejoin; disable.)
+export async function joinByDomain(env, email) {
+  const want = String(email || '').trim().toLowerCase();
+  const rule = joinRule(env, want);
+  if (!rule) return null;
+  if (await env.DB.prepare('SELECT email FROM users WHERE email = ?').bind(want).first()) return findByEmail(env, want);
+  await env.DB.prepare(
+    'INSERT OR IGNORE INTO users (email, name, role, audiences, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)'
+  ).bind(want, null, rule.role, JSON.stringify(rule.audiences), new Date().toISOString(), `domain:${rule.domain}`).run();
+  await record(env, want, 'joined', want, `signed in with an address at ${rule.domain}, as ${rule.role}`);
+  return findByEmail(env, want);
 }
 
 export async function listPeople(env) {

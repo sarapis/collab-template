@@ -376,3 +376,81 @@ test('landing refuses a scheme, a backslash anywhere and control characters', as
   assert.equal(await landing('/x\u0000y'), '/');
   assert.equal(await landing('/docs/x?y=1'), '/docs/x?y=1');
 });
+
+// --- Sign-up by domain (v1.18.0, auth.join) --------------------------------
+
+import { settingsProblems } from '../src/settings.js';
+
+// A stub that remembers what was inserted, so a join can be seen to happen.
+function joinEnv(list = []) {
+  const users = list.map((u) => ({ ...u }));
+  const log = [];
+  const env = envFor(users);
+  env.COLLAB_HOST = { ...CLASSIC, join: [{ domain: 'example.net', role: 'user', audiences: ['staff'] }] };
+  env.DB = { prepare: (sql) => ({ bind: (...a) => ({
+    run: async () => {
+      if (/INSERT OR IGNORE INTO users/.test(sql) && !users.some((u) => u.email === a[0])) {
+        users.push({ email: a[0], name: a[1], role: a[2], audiences: a[3], disabled_at: null });
+      }
+      if (/INSERT INTO membership_log/.test(sql)) log.push(a);
+      return {};
+    },
+    all: async () => ({ results: [] }),
+    first: async () => (/FROM users WHERE email/.test(sql) ? users.find((u) => u.email === a[0]) || null : null),
+  }) }), batch: async () => {} };
+  return { env, users, log };
+}
+const link = async (env, sub) => {
+  const t = await sign({ sub, next: '/', exp: Math.floor(Date.now() / 1000) + 600 }, env.SESSION_SECRET);
+  return worker.fetch(get(`/auth/email/verify?t=${encodeURIComponent(t)}`), env);
+};
+
+test('an address at a joinable domain gets a link, and its first sign-in adds it to the roster', async () => {
+  const { env, users, log } = joinEnv();
+  const lines = [];
+  const was = console.log; console.log = (m) => lines.push(String(m));
+  try {
+    await worker.fetch(new Request('https://x/auth/email/start', { method: 'POST', body: new URLSearchParams({ email: 'Ana@EXAMPLE.net', next: '/' }) }), env);
+  } finally { console.log = was; }
+  assert.ok(lines.some((l) => l.includes('[magic link] ana@example.net')), 'a link is sent');
+  assert.equal(users.length, 0, 'nobody is added before the link comes back');
+
+  const r = await link(env, 'ana@example.net');
+  assert.equal(r.status, 302);
+  assert.match(r.headers.get('set-cookie'), /collab_session=/);
+  assert.deepEqual(users.map((u) => [u.email, u.role, u.audiences]), [['ana@example.net', 'user', '["staff"]']]);
+  assert.equal(log.length, 1, 'the join is in the membership log');
+});
+
+test('another domain, or one that merely ends the same way, is still refused', async () => {
+  const { env, users } = joinEnv();
+  for (const who of ['ana@example.org', 'ana@x.example.net', 'ana@notexample.net']) {
+    const r = await link(env, who);
+    assert.equal(r.status, 403, who);
+  }
+  assert.equal(users.length, 0);
+});
+
+test('a disabled person at a joinable domain stays disabled', async () => {
+  const { env, users } = joinEnv([{ email: 'ben@example.net', name: 'Ben', role: 'user', audiences: '[]', disabled_at: '2026-01-01' }]);
+  await link(env, 'ben@example.net');
+  assert.equal(users.length, 1);
+  assert.equal(users[0].disabled_at, '2026-01-01');
+});
+
+test('without auth.join nothing changes: a stranger at any domain is refused', async () => {
+  const { env, users } = joinEnv();
+  env.COLLAB_HOST = CLASSIC;
+  assert.equal((await link(env, 'ana@example.net')).status, 403);
+  assert.equal(users.length, 0);
+});
+
+test('auth.join refuses admin, a non-domain and an unknown group', () => {
+  const p = settingsProblems({ audiences: { staff: {} }, auth: { join: [
+    { domain: 'example.net', role: 'admin' }, { domain: '@example.net' }, { domain: 'example.net', audiences: ['nope'] },
+  ] } });
+  assert.ok(p.some((x) => /never admin/.test(x)));
+  assert.ok(p.some((x) => /is not a domain/.test(x)));
+  assert.ok(p.some((x) => /audience "nope"/.test(x)));
+  assert.deepEqual(settingsProblems({ audiences: { staff: {} }, auth: { join: [{ domain: 'example.net', role: 'user', audiences: ['staff'] }] } }), []);
+});

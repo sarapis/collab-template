@@ -41,6 +41,7 @@ two codebases.
 | --- | --- |
 | `project` | `id`, `name`, `tagline`, and anything a host reads (see HOST-CONTRACT.md) |
 | `auth.read` | `private` (the default) or `public`. Keep it in step with `PUBLIC_READ` in `wrangler.jsonc` |
+| `auth.join` | v1.18.0. Sign-up by email domain: a list of `{domain, role, audiences}`. Anyone whose address is exactly at `domain` is added to the roster the first time they sign in, with `role` (`user`, the default, or `contributor`; never `admin`) and those groups. Only by a sign-in link or by Google with a verified address, never GitHub. Someone disabled stays disabled; to keep somebody out, disable them rather than delete them, or they can rejoin. Unset, only the roster gets in |
 | `audiences`, `asked_rounds`, `references` | What questions may be addressed to (shown on `/admin/people/` as **Groups**, one checkbox each), when each round opened, and named outside links |
 | `public` | What `/llms.txt` says: `repo`, `contact` (a team, never a person's address), `llms_txt: false` to publish nothing |
 | `chat` | `enabled`, `retention_days` |
