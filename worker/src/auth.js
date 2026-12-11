@@ -10,7 +10,7 @@ import { issue, cookie, readCookie, sign, verify, inspect } from './session.js';
 import { findByEmail } from './identity.js';
 import { joinRule, joinByDomain } from './people.js';
 import { flag } from './flag.js';
-import { PROJECT } from './site.generated.js';
+import { PROJECT, HOST } from './site.generated.js';
 import { secretValue } from './secrets.js';
 import { cmsEnabled, cmsSecret, verifyTicket, burnTicket } from './cms.js';
 
@@ -140,8 +140,19 @@ async function loginPage(env, url, note = '') {
   }
   // Access is a committed list, so being turned away is not a mistake to
   // retry -- say who to ask instead of leaving somebody guessing.
-  parts.push(`<p class="foot">Access is by invitation. If your address is not on the
+  // v1.18.1: a site that lets a domain join (auth.join) says so, or the people
+  // it is meant for read "by invitation" and never try. Only when a provider
+  // that can join is on: a sign-in link or Google, never GitHub alone.
+  const domains = ((env.COLLAB_HOST || HOST).join || []).map((r) => r.domain).filter(Boolean);
+  if (domains.length && (on.email || on.google)) {
+    const list = domains.map((d) => `<strong>@${esc(d)}</strong>`).join(' or ');
+    parts.push(`<p class="join">Anyone with an ${list} address can sign in: you are added the first time you do.</p>`);
+    parts.push(`<p class="foot">Otherwise, access is by invitation. If your address is not on the
     list, ask whoever runs this project to add it.</p>`);
+  } else {
+    parts.push(`<p class="foot">Access is by invitation. If your address is not on the
+    list, ask whoever runs this project to add it.</p>`);
+  }
   return html(parts.join('\n'));
 }
 
