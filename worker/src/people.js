@@ -78,11 +78,19 @@ export async function joinByDomain(env, email) {
   const rule = joinRule(env, want);
   if (!rule) return null;
   if (await env.DB.prepare('SELECT email FROM users WHERE email = ?').bind(want).first()) return findByEmail(env, want);
+  // ⚠️ users.name is NOT NULL, and OR IGNORE skips a NOT NULL failure as
+  // quietly as a duplicate: v1.18.0 passed null here, so no row was ever made
+  // and every join ended "Not on this project". Name them from the address
+  // (ana.lopez -> Ana Lopez); an admin can rename them on the People page.
+  const name = want.split('@')[0].split(/[._-]+/).filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || want;
   await env.DB.prepare(
     'INSERT OR IGNORE INTO users (email, name, role, audiences, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)'
-  ).bind(want, null, rule.role, JSON.stringify(rule.audiences), new Date().toISOString(), `domain:${rule.domain}`).run();
-  await record(env, want, 'joined', want, `signed in with an address at ${rule.domain}, as ${rule.role}`);
-  return findByEmail(env, want);
+  ).bind(want, name, rule.role, JSON.stringify(rule.audiences), new Date().toISOString(), `domain:${rule.domain}`).run();
+  const person = await findByEmail(env, want);
+  if (person) await record(env, want, 'joined', want, `signed in with an address at ${rule.domain}, as ${rule.role}`);
+  else console.warn(`[join] no roster row was made for ${want}`);
+  return person;
 }
 
 export async function listPeople(env) {

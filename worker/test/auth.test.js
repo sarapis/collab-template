@@ -422,6 +422,26 @@ test('an address at a joinable domain gets a link, and its first sign-in adds it
   assert.equal(log.length, 1, 'the join is in the membership log');
 });
 
+// The stub above checks no constraints, which is how v1.18.0 shipped a join
+// that never made a row (users.name is NOT NULL). This one runs the real schema.
+test('a join makes a real roster row, with a name, against the real schema', async () => {
+  const { d1 } = await import('./d1.js');
+  const { env } = joinEnv();
+  env.DB = d1();
+  const r = await link(env, 'ana.lopez@example.net');
+  assert.equal(r.status, 302, 'signed in, not refused');
+  const row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind('ana.lopez@example.net').first();
+  assert.equal(row.name, 'Ana Lopez');
+  assert.equal(row.role, 'user');
+  assert.equal(row.audiences, '["staff"]');
+  assert.equal(row.created_by, 'domain:example.net');
+  const logged = await env.DB.prepare("SELECT COUNT(*) n FROM membership_log WHERE action = 'joined'").first('n');
+  assert.equal(logged, 1);
+  // A second sign-in finds the row and adds nothing.
+  assert.equal((await link(env, 'ana.lopez@example.net')).status, 302);
+  assert.equal(await env.DB.prepare('SELECT COUNT(*) n FROM users').first('n'), 1);
+});
+
 test('another domain, or one that merely ends the same way, is still refused', async () => {
   const { env, users } = joinEnv();
   for (const who of ['ana@example.org', 'ana@x.example.net', 'ana@notexample.net']) {
