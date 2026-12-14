@@ -3,6 +3,16 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.18.2 — Joining by domain actually adds the person
+
+**Fix.** v1.18.0's `auth.join` never made a roster row: `users.name` is NOT NULL,
+the join inserted no name, and `INSERT OR IGNORE` skipped the failure silently,
+so every joining address ended on "Not on this project". A joined person is now
+named from their address (`ana.lopez@…` → "Ana Lopez"; rename them on the People
+page), and the join is logged only once the row exists. A new test runs the join
+against the real schema, the gap that let this through. Update if you set
+`auth.join`; nothing else changes.
+
 ## v1.18.1 — The sign-in page says who can join
 
 **`worker/schema.sql` unchanged.** Changed: `worker/src/auth.js`, plus a test.
