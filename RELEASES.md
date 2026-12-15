@@ -3,6 +3,19 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.19.0 — A logo that links somewhere else
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/render.js`,
+`worker/src/settings.js`, `site/band.css`, `TEMPLATE.md`, plus a test.
+
+`project.logo: {src, alt, href?}` (band layout) puts a logo before the project
+name as its own link, usually to the organisation's own site, while the name
+stays the link home. `src` is a site path, `href` a site path or an `https://`
+address. Before this an instance could only paint a logo onto the name's link
+with CSS, so the logo went wherever the name did. Unset, nothing changes.
+
+Tests: 532 → 533.
+
 ## v1.18.2 — Joining by domain actually adds the person
 
 **Fix.** v1.18.0's `auth.join` never made a roster row: `users.name` is NOT NULL,

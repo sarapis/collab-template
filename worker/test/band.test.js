@@ -540,3 +540,20 @@ test('project.header_nav is checked: labels, hrefs, and https only when external
   assert.match(probs([{ label: 'A', href: 'http://x.org', external: true }]), /needs external: true|starts with/);
   assert.match(probs([{ label: 'M', items: [] }]), /dropdown with no label or no items/);
 });
+
+test('project.logo is its own link before the name, which stays the link home', async () => {
+  const v = sampleVersion();
+  const before = (await html(await bandEnv({ version: v }), '/plan/', ADMIN)).body;
+  assert.doesNotMatch(before, /band-logo/, 'unset, the header is as before');
+  v.manifest.project.logo = { src: '/brand/logo.png', alt: 'Example Org', href: 'https://example.org/' };
+  const { body } = await html(await bandEnv({ version: v }), '/plan/', ADMIN);
+  assert.match(body, /<a class="band-logo" href="https:\/\/example\.org\/"><img src="\/brand\/logo\.png" alt="Example Org"><\/a><p class="band-name"><a href="\/">/,
+    'the logo links where it says, then the name links home');
+  const { settingsProblems } = await import('../src/settings.js');
+  const probs = (logo) => settingsProblems({ site: { layout: 'band' }, project: { logo } }).join(' | ');
+  assert.equal(probs({ src: '/l.png', alt: 'L' }), '');
+  assert.equal(probs({ src: '/l.png', alt: 'L', href: 'https://x.org' }), '');
+  assert.match(probs({ src: 'l.png', alt: 'L' }), /project\.logo is/);
+  assert.match(probs({ src: '/l.png' }), /project\.logo is/);
+  assert.match(probs({ src: '/l.png', alt: 'L', href: 'http://x.org' }), /project\.logo is/);
+});

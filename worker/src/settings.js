@@ -92,6 +92,10 @@ export function settingsProblems(config = {}) {
   const hm = config.project?.header_menus;
   if (hm != null && typeof hm !== 'boolean') out.push('project.header_menus is true or false');
   out.push(...headerNavProblems(config.project?.header_nav));
+  const logo = config.project?.logo;
+  if (logo != null && (typeof logo.src !== 'string' || !logo.src.startsWith('/') || typeof logo.alt !== 'string' || !logo.alt
+    || (logo.href != null && !(typeof logo.href === 'string' && (logo.href.startsWith('/') || /^https:\/\//.test(logo.href))))))
+    out.push('project.logo is {src, alt, href?}: src a site path (/...), alt the logo\'s text, href a site path or an https:// address');
   const groups = config.project?.groups;
   if (groups != null && (!Array.isArray(groups) || groups.some((g) => !g?.key))) out.push('project.groups is a list of {key, label}, in order (a map would lose its order)');
   out.push(...tasksProblems(config, s));
