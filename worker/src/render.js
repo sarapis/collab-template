@@ -42,7 +42,9 @@ export const ACTIVITY_TYPES = [
 // path, href a site path or an https:// address. Unset, the header is as before.
 function bandLogo(logo) {
   if (!logo?.src) return '';
-  return `<a class="band-logo" href="${esc(logo.href || '/')}"><img src="${esc(logo.src)}" alt="${esc(logo.alt || '')}"></a>`;
+  // v1.20.0: a logo that leaves the site opens in a new tab, as external header links do.
+  const away = /^https:\/\//.test(logo.href || '');
+  return `<a class="band-logo" href="${esc(logo.href || '/')}"${away ? ' target="_blank" rel="noopener"' : ''}><img src="${esc(logo.src)}" alt="${esc(logo.alt || '')}${away ? ' (opens in a new tab)' : ''}"></a>`;
 }
 
 export function listedDocs(version, type = 'doc') {
@@ -486,7 +488,7 @@ ${rows.map((r) => `<article class="card open"><p class="counts">${esc(groupName(
 </div>`;
 }
 
-export function getInvolvedPage(version, { origin, publicRead }) {
+export function getInvolvedPage(version, { origin, publicRead, joinDomains = [] }) {
   const own = version.manifest.docs.find((d) => d.slug === 'get-involved');
   const mcp = JSON.stringify({ mcpServers: { [version.manifest.project?.id || 'collab']: {
     type: 'http', url: `${origin}/mcp`, headers: { Authorization: 'Bearer <your token>' } } } }, null, 2);
@@ -494,13 +496,13 @@ export function getInvolvedPage(version, { origin, publicRead }) {
 ${own ? fragment(version, 'get-involved') : ''}
 <h2 id="ways-in">Ways in</h2>
 <h3 id="sign-in">Sign in</h3>
-<p>The people on this project’s roster sign in at <a href="/auth/login">the sign-in page</a>. ${publicRead ? 'Anyone may read; answering and commenting need a sign-in.' : 'Everything here needs a sign-in.'} Access is by invitation: ask whoever runs the project to add your address.</p>
+<p>The people on this project’s roster sign in at <a href="/auth/login">the sign-in page</a>. ${publicRead ? 'Anyone may read; answering and commenting need a sign-in.' : 'Everything here needs a sign-in.'} ${joinDomains.length ? `Anyone with an ${joinDomains.map((d) => `<strong>@${esc(d)}</strong>`).join(' or ')} address can sign in and is added the first time they do. Anyone else is by invitation: ask whoever runs the project to add your address.` : 'Access is by invitation: ask whoever runs the project to add your address.'}</p>
 <h3 id="answer">Answer and comment</h3>
 <p>Every open question is on <a href="/questions/">Questions</a> and beside the passage that raised it. Answer in the margin, or leave a comment on any document from the Comments tab.</p>
 <h3 id="connect-ai">Connect your AI assistant</h3>
-<p>Claude Code and Claude Desktop use this site’s MCP server at <code>${esc(origin)}/mcp</code> with a personal token an admin issues you:</p>
+<p>Claude Code uses this site’s MCP server at <code>${esc(origin)}/mcp</code> with a personal token, which whoever runs the site issues you. Put it in the project’s <code>.mcp.json</code>:</p>
 <pre><code>${esc(mcp)}</code></pre>
-<p>claude.ai and Claude on a phone cannot send a token; add <code>${esc(origin)}/connect</code> as a custom connector instead and sign in when it asks.</p>`;
+<p>claude.ai, the Claude desktop app and Claude on a phone cannot send a token. Add <code>${esc(origin)}/connect</code> as a custom connector instead (Settings, then Connectors) and sign in when it asks. The assistant then reads and answers as you.</p>`;
 }
 
 // The margin questions of a document gain their tasks (and, for an editor, Make

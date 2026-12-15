@@ -3,6 +3,23 @@
 What each version changed, for an instance deciding whether and how to take it
 (`npm run template -- update <tag>`, TEMPLATE.md).
 
+## v1.20.0 — Get involved and the consent page say what is true
+
+**`worker/schema.sql` unchanged.** Changed: `worker/src/render.js`,
+`worker/src/band.js`, `worker/src/oauth.js`, `scripts/build-worker-data.mjs`,
+`README.md`, plus tests (533 → 534).
+
+- **Get involved** no longer says "access is by invitation" on a site with
+  `auth.join`: it names the domains that join on first sign-in, as the sign-in
+  page has since v1.18.1. It now sends the Claude desktop app to `/connect`
+  with claude.ai and the phone app (custom connectors), and keeps `/mcp` and
+  its token for Claude Code; the desktop app's config file cannot send a
+  bearer header. The public notice and README say the same.
+- **The consent page** lists task access when Tasks is on, and on a rows site
+  says an editor changes documents on the site, not by commits.
+- **`project.logo`** whose `href` is an `https://` address opens in a new tab,
+  like external header links, and its alt text says so.
+
 ## v1.19.0 — A logo that links somewhere else
 
 **`worker/schema.sql` unchanged.** Changed: `worker/src/render.js`,
