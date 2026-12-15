@@ -17,7 +17,7 @@
 import { findByEmail } from './identity.js';
 import { verify, readCookie } from './session.js';
 import { handleMcp } from './mcp.js';
-import { PROJECT } from './site.generated.js';
+import { PROJECT, HOST } from './site.generated.js';
 
 const page = (body, status = 200) =>
   new Response(`<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8">
@@ -62,7 +62,9 @@ async function currentPerson(request, env) {
   return who && !who.disabled ? who : null;
 }
 
-function consentPage(me, clientName, search) {
+function consentPage(env, me, clientName, search) {
+  const host = env.COLLAB_HOST || HOST;
+  const tasks = host?.tasks?.enabled === true && host?.settings?.layout === 'band';
   return page(`
     <h1>${esc(PROJECT.name)}</h1>
     ${PROJECT.tagline ? `<p class="tagline">${esc(PROJECT.tagline)}</p>` : ''}
@@ -74,9 +76,10 @@ function consentPage(me, clientName, search) {
       <li>read the documents, the question catalog and the answers</li>
       <li>read comments and the assistant's conversation log</li>
       <li>post answers and replies <strong>as you</strong></li>
+      ${tasks ? '<li>read tasks, and create and update them <strong>as you</strong></li>' : ''}
     </ul>
     <p class="muted">It cannot change a document, resolve a question, or alter who
-      may sign in — those are commits in the repository.</p>
+      may sign in — ${host?.settings?.content?.source === 'rows' ? 'an editor does those on the site' : 'those are commits in the repository'}.</p>
     <form method="post" action="/authorize${search}">
       <button class="btn" type="submit" name="approve" value="yes">Connect as ${esc(me.name)}</button>
     </form>
@@ -110,7 +113,7 @@ export function makeAuthorizeHandler(siteHandler) {
         // are connecting and trains them to approve anything.
         const client = await env.OAUTH_PROVIDER.lookupClient?.(authReq.clientId).catch(() => null);
         const name = client?.clientName || client?.client_name || authReq.clientId;
-        return consentPage(me, name, url.search);
+        return consentPage(env, me, name, url.search);
       }
 
       if (request.method === 'POST') {

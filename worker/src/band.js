@@ -228,7 +228,7 @@ export async function bandPage(request, env, me, url) {
   if (tasks) return tasks;
   if (p === '/') return render(view.manifest.project?.name || 'Home', R.homePage(view, { waiting: await waitingFor(env, view.manifest, me) }));
   if (p === '/about/') return render('About', R.aboutPage(view), { doc: 'start' });
-  if (p === '/get-involved/') return render('Get involved', R.getInvolvedPage(view, { origin: url.origin, publicRead: flag(env, 'PUBLIC_READ') }));
+  if (p === '/get-involved/') return render('Get involved', R.getInvolvedPage(view, { origin: url.origin, publicRead: flag(env, 'PUBLIC_READ'), joinDomains: (hostOf(env).join || []).map((r) => r.domain).filter(Boolean) }));
   if (p === '/questions/') return render('Questions', R.questionsPage(view, { ...(await taskExtras(request, env, me)), waiting: await waitingOn(env, view.manifest, me) }));
   if (p === '/activity/') return render('Activity', R.activityPage(view, await activityLive(env, host.settings, version, view, me, request), url.searchParams.get('type')));
   if (pages.includes(p + '/')) return redirect(p + '/' + url.search);

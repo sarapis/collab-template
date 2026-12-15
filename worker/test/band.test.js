@@ -114,6 +114,15 @@ test('Get involved: the project’s own words, then the ways in this Worker offe
   assert.match(body, /https:\/\/collab\.test\/mcp/);
   assert.match(body, /https:\/\/collab\.test\/connect/);
   assert.match(body, /href="\/auth\/login"/);
+  assert.match(body, /Access is by invitation/, 'without auth.join, by invitation');
+  assert.doesNotMatch(body, /Claude Desktop use this site/, 'the desktop app cannot send a token; it uses /connect');
+});
+
+test('Get involved: a site that lets a domain join says so', async () => {
+  const env = await bandEnv();
+  env.COLLAB_HOST = { ...env.COLLAB_HOST, join: [{ domain: 'example.org', role: 'user' }] };
+  const { body } = await html(env, '/get-involved/', ADMIN);
+  assert.match(body, /Anyone with an <strong>@example\.org<\/strong> address can sign in and is added the first time they do\. Anyone else is by invitation/);
 });
 
 test('a page Eleventy built is wrapped in the same layout', async () => {
@@ -547,8 +556,11 @@ test('project.logo is its own link before the name, which stays the link home', 
   assert.doesNotMatch(before, /band-logo/, 'unset, the header is as before');
   v.manifest.project.logo = { src: '/brand/logo.png', alt: 'Example Org', href: 'https://example.org/' };
   const { body } = await html(await bandEnv({ version: v }), '/plan/', ADMIN);
-  assert.match(body, /<a class="band-logo" href="https:\/\/example\.org\/"><img src="\/brand\/logo\.png" alt="Example Org"><\/a><p class="band-name"><a href="\/">/,
-    'the logo links where it says, then the name links home');
+  assert.match(body, /<a class="band-logo" href="https:\/\/example\.org\/" target="_blank" rel="noopener"><img src="\/brand\/logo\.png" alt="Example Org \(opens in a new tab\)"><\/a><p class="band-name"><a href="\/">/,
+    'the logo links where it says, in a new tab when it leaves the site, then the name links home');
+  v.manifest.project.logo = { src: '/brand/logo.png', alt: 'Home', href: '/' };
+  const inside = (await html(await bandEnv({ version: v }), '/plan/', ADMIN)).body;
+  assert.match(inside, /<a class="band-logo" href="\/"><img src="\/brand\/logo\.png" alt="Home"><\/a>/, 'a site path stays in the tab');
   const { settingsProblems } = await import('../src/settings.js');
   const probs = (logo) => settingsProblems({ site: { layout: 'band' }, project: { logo } }).join(' | ');
   assert.equal(probs({ src: '/l.png', alt: 'L' }), '');

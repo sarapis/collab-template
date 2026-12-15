@@ -74,7 +74,7 @@ thing published.
 | where | what to add |
 |---|---|
 | claude.ai, Claude mobile | `https://collab.example.org/connect` as a custom connector |
-| Claude Code, Claude Desktop | `https://collab.example.org/mcp` |
+| Claude Code | `https://collab.example.org/mcp` |
 
 Both reach the same tools and resolve to the same person.
 
@@ -220,7 +220,7 @@ is private. A token for somebody who is not on the roster is refused, which is
 the expected answer, not a misconfiguration.
 
 Two doors to the same MCP server, and they resolve to the same person:
-  POST /mcp      Claude Code and Claude Desktop. Per-person bearer token;
+  POST /mcp      Claude Code. Per-person bearer token;
                  .mcp.json in the repo configures it from $COLLAB_TOKEN.
   POST /connect  claude.ai and the mobile app. OAuth 2.1 + Dynamic Client
                  Registration; add the site's URL as a custom connector and it
