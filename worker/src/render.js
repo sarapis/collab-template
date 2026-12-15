@@ -37,6 +37,14 @@ export const ACTIVITY_TYPES = [
 
 // The documents a menu or list shows: written documents, not partials, not the
 // About page, not archived (an archived address still opens, with a banner).
+// `project.logo` (v1.19.0): a logo before the project name, as its own link (often the
+// organisation's own site), so the name stays the link home. {src, alt, href}; src is a site
+// path, href a site path or an https:// address. Unset, the header is as before.
+function bandLogo(logo) {
+  if (!logo?.src) return '';
+  return `<a class="band-logo" href="${esc(logo.href || '/')}"><img src="${esc(logo.src)}" alt="${esc(logo.alt || '')}"></a>`;
+}
+
 export function listedDocs(version, type = 'doc') {
   return version.manifest.docs.filter((d) => d.type === type && !d.partial && !d.menu
     && (version.statuses?.[d.slug] || 'published') !== 'archived');
@@ -250,7 +258,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="styl
 <header class="band">
   <div class="band-inner">
     ${path === '/' ? '' : `<nav class="crumbs" aria-label="Breadcrumb">${crumbs.join('<span class="crumb-sep" aria-hidden="true">/</span>')}</nav>`}
-    <p class="band-name"><a href="/">${esc(project.name)}</a></p>
+    ${bandLogo(project.logo)}<p class="band-name"><a href="/">${esc(project.name)}</a></p>
     <nav class="pills" aria-label="Pages">${pills}</nav>
   </div>
   <div class="band-account">
